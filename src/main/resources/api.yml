@@ -1,0 +1,228 @@
+openapi: 3.0.3
+info:
+  title: ms-card API
+  version: 1.0.0
+paths:
+  /cards:
+    post:
+      summary: Create a debit card linked to an account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateCardRequestDto'
+      responses:
+        '201':
+          description: Card created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CardResponseDto'
+        '404':
+          description: Account not found
+        '422':
+          description: Validation error
+    get:
+      summary: List cards by customer
+      parameters:
+        - name: customerId
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Cards found
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CardResponseDto'
+  /cards/{cardId}:
+    get:
+      summary: Find a card by id
+      parameters:
+        - name: cardId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Card found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CardResponseDto'
+        '404':
+          description: Card not found
+    delete:
+      summary: Cancel (soft delete) a card
+      parameters:
+        - name: cardId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '204':
+          description: Card canceled
+        '404':
+          description: Card not found
+  /cards/{cardId}/block:
+    patch:
+      summary: Block a card
+      parameters:
+        - name: cardId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Card blocked
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CardResponseDto'
+        '404':
+          description: Card not found
+        '409':
+          description: Card already blocked
+  /cards/{cardId}/payments:
+    post:
+      summary: Pay with a debit card
+      parameters:
+        - name: cardId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CardPaymentRequestDto'
+      responses:
+        '201':
+          description: Payment completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CardPaymentResponseDto'
+        '404':
+          description: Card or account not found
+        '422':
+          description: Card not active or insufficient funds
+    get:
+      summary: List payments made with a card
+      parameters:
+        - name: cardId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Payments found
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CardPaymentResponseDto'
+  /cards/{cardId}/credits:
+    post:
+      summary: Credit a debit card (used by ms-yanki to receive a transfer)
+      parameters:
+        - name: cardId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CardPaymentRequestDto'
+      responses:
+        '201':
+          description: Credit completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CardPaymentResponseDto'
+        '404':
+          description: Card or account not found
+        '422':
+          description: Validation error
+components:
+  schemas:
+    CardStatusEnum:
+      type: string
+      enum: [ACTIVE, BLOCKED, CANCELLED]
+    CreateCardRequestDto:
+      type: object
+      required: [accountId, customerId]
+      properties:
+        accountId:
+          type: string
+        customerId:
+          type: string
+    CardPaymentRequestDto:
+      type: object
+      required: [amount, merchant]
+      properties:
+        amount:
+          type: number
+          format: decimal
+        merchant:
+          type: string
+        description:
+          type: string
+    CardResponseDto:
+      type: object
+      properties:
+        id:
+          type: string
+        maskedCardNumber:
+          type: string
+        accountId:
+          type: string
+        customerId:
+          type: string
+        status:
+          $ref: '#/components/schemas/CardStatusEnum'
+        createdAt:
+          type: string
+          format: date-time
+    CardPaymentResponseDto:
+      type: object
+      properties:
+        id:
+          type: string
+        cardId:
+          type: string
+        amount:
+          type: number
+        merchant:
+          type: string
+        description:
+          type: string
+        occurredAt:
+          type: string
+          format: date-time
+    ErrorResponseDto:
+      type: object
+      properties:
+        status:
+          type: integer
+        message:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
